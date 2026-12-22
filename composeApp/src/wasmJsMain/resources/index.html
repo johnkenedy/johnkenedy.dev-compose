@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>John Kenedy — Android Engineer</title>
+<meta name="claude:search" content="A dark, dramatically lit portfolio page for an Android engineer. Floating 3D phones tilt toward the cursor and run live Compose demos you can touch: a like button that follows you and bursts into particles, and a spring playground with sliders and a live graph. Developer portfolio, interactive resume, device showroom.">
+<meta name="description" content="John Kenedy, Android engineer. Kotlin, Jetpack Compose and Kotlin Multiplatform — with live demos running in phones on this page.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0C'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%238B5CFF' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+  @font-face { font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Inter Display"; src: url(fonts/InterDisplay-ExtraBold.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+  @font-face { font-family: "Inter Display"; src: url(fonts/InterDisplay-Black.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+  @font-face { font-family: Signature; src: url(fonts/Signature.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url(fonts/JetBrainsMono-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url(fonts/JetBrainsMono-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+  :root { color-scheme: dark; --bg: #070708; --ink: #F5F5F7; --muted: #8E8E98; --line: rgba(255,255,255,.08); --accent: #8B5CFF; --mx: 50vw; --my: 30vh; }
+  * { box-sizing: border-box; min-width: 0; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-left: 28px; padding-right: 28px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+  /* The room: a spotlight that follows the cursor, and a vignette that keeps the edges dark. */
+  .room { position: fixed; inset: 0; pointer-events: none; z-index: -1;
+    background:
+      radial-gradient(520px circle at var(--mx) var(--my), rgba(139,92,255,.075), transparent 65%),
+      radial-gradient(1200px 700px at 50% -10%, rgba(255,255,255,.05), transparent 60%),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.65) 100%); }
+  main, header, footer { position: relative; } /* no stacking context, so the portrait can blend with the room light */
+  main { overflow-x: clip; }
+</style>
+
+<style>
+  /* Section titles written like the name: the first word as a signature, behind the rest. */
+  h2.sig { position: relative; display: inline-block; isolation: isolate; }
+  h2.sig .s1 { position: absolute; z-index: -1; left: .025em; top: -.4em; font: 400 4em/1 Signature, cursive; letter-spacing: 0; color: #F5F5F7; opacity: .2; transform: rotate(-8deg); white-space: nowrap; pointer-events: none; }
+  h2.sig .s2 i { font-style: normal; color: var(--accent); }
+  .work .sec-head, .how .sec-head { padding-top: 1.5em; }
+  .contact h2.sig { margin-top: 1.4em; }
+  h2.sig { font: 500 clamp(26px, 3.2vw, 40px)/1 Inter, sans-serif; letter-spacing: 0; }
+  h2.sig .s2 { text-transform: uppercase; letter-spacing: .42em; line-height: 1.35; }
+  h2.sig .s2 i { letter-spacing: 0; margin-left: -.38em; }
+  h2.sig .s1 { font-size: 4em; top: -.4em; left: .025em; }
+  .contact h2.sig { font-size: clamp(24px, 2.6vw, 36px); margin-top: 1.6em; margin-bottom: 26px; white-space: nowrap; }
+  .contact h2.sig .s2 { letter-spacing: .3em; }
+</style>
+</head>
+<body>
+<div class="room" id="room"></div>
+
+<style>
+  .bar { position: sticky; top: 0; z-index: 20; transition: background .3s, border-color .3s; border-bottom: 1px solid transparent; }
+  .bar.scrolled { background: rgba(7,7,8,.62); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-bottom-color: var(--line); }
+  .bar header { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .brand { position: relative; display: inline-block; text-decoration: none; line-height: 1; padding-top: 8px; }
+  .brand .b1 { position: absolute; left: 0; top: -14px; font: 400 54px/1 Signature, cursive; color: #F5F5F7; opacity: .22; transform: rotate(-8deg); white-space: nowrap; }
+  .brand .b2 { position: relative; font: 500 14px/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: .5em; color: #F5F5F7; }
+  .brand .b2 i { font-style: normal; color: var(--accent); letter-spacing: 0; margin-left: -.45em; }
+  header nav { display: flex; align-items: center; gap: 26px; }
+  header nav a { font-size: 14px; color: var(--muted); text-decoration: none; transition: color .2s; }
+  header nav a:hover { color: var(--ink); }
+  header nav .icons { display: flex; gap: 6px; margin-left: 6px; }
+  header nav .icons a { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.02); }
+  header nav .icons a:hover { border-color: rgba(255,255,255,.2); }
+  header nav svg { width: 17px; height: 17px; fill: currentColor; }
+  @media (max-width: 860px) { header nav > a { display: none; } }
+</style>
+<div class="bar" id="bar">
+<header class="wrap">
+  <a class="brand" href="#" aria-label="John Kenedy, home"><span class="b1">John</span><span class="b2">Kenedy<i>.</i></span></a>
+  <nav>
+    <a href="#work">Work</a><a href="#contact">Contact</a>
+    <span class="icons">
+      <a href="https://www.linkedin.com/in/johnkenedy/" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11H3zM9.5 9.75h3.8v1.5h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1v5.45h-4v-4.83c0-1.15-.02-2.63-1.6-2.63-1.6 0-1.85 1.25-1.85 2.55v4.91h-4z"/></svg></a>
+      <a href="https://github.com/johnkenedy" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg></a>
+          <a href="https://www.youtube.com/@johnkenedy" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.8 3.1z"/></svg></a>
+    </span>
+  </nav>
+</header>
+</div>
+
+<main>
+<style>
+  .hero { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 24px; min-height: min(820px, calc(100vh - 76px)); padding-top: clamp(28px, 6vh, 64px); padding-bottom: 40px; }
+  .hero .copy { padding-top: clamp(20px, 5vh, 70px); }
+  .hero .stage { align-self: center; padding-top: 0; }
+  .hero .copy { position: relative; z-index: 2; max-width: 560px; }
+  .hero .stage { z-index: 3; }
+  /* The portrait sits deep in the background: large, dark, fading into the room. */
+  .portrait { position: absolute; z-index: 1; bottom: 0; left: 58%; width: min(1060px, 92%); aspect-ratio: 1882 / 1512; transform: translateX(-50%); pointer-events: none;
+              background: url(img/john.jpg) center / cover no-repeat; filter: brightness(.86) contrast(1.05); mix-blend-mode: lighten;
+              -webkit-mask-image: radial-gradient(ellipse 50% 60% at 47% 42%, #000 50%, transparent 100%); mask-image: radial-gradient(ellipse 50% 60% at 47% 42%, #000 50%, transparent 100%); }
+  .kicker { position: relative; z-index: 2; color: var(--muted); font-size: 15px; margin: 0; }
+  .hero .lede { margin-top: calc(clamp(30px, 4.4vw, 62px) * 1.05); }
+  /* The name: a large signature, "John", written behind a quiet, widely spaced KENEDY. */
+  h1.name { --s: clamp(30px, 4.4vw, 62px); position: relative; display: inline-block; margin: calc(var(--s) * 1.7) 0 calc(var(--s) * .02); }
+  h1 .first { position: absolute; z-index: 0; left: calc(var(--s) * .1); top: calc(var(--s) * -1.6); font: 400 calc(var(--s) * 4)/1 Signature, cursive;
+              color: #F5F5F7; opacity: .2; transform: rotate(-8deg); white-space: nowrap; pointer-events: none; }
+  h1 .last { position: relative; z-index: 1; display: inline-block; font: 500 var(--s)/.9 Inter, sans-serif; text-transform: uppercase; letter-spacing: .55em; color: #F5F5F7; }
+  h1 .last i { font-style: normal; color: var(--accent); letter-spacing: 0; margin-left: -.5em; }
+  .lede { font-size: clamp(17px, 1.5vw, 20px); color: var(--muted); max-width: 26em; margin: 28px 0 34px; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .cta { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #0A0A0C; font-weight: 600; text-decoration: none; box-shadow: 0 10px 30px rgba(255,255,255,.08); }
+  .btn:hover { background: #fff; }
+  .link { color: var(--muted); text-decoration: none; font-weight: 500; }
+  .link:hover { color: var(--ink); }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes arrive { from { opacity: 0; transform: translateY(60px) scale(.94); } }
+  .hero .copy > * { animation: rise .9s cubic-bezier(.2,.8,.2,1) backwards; }
+  .hero .copy > :nth-child(2) { animation-delay: .08s; } .hero .copy > :nth-child(3) { animation-delay: .18s; }
+  .hero .copy > :nth-child(4) { animation-delay: .26s; } .hero .copy > :nth-child(5) { animation-delay: .34s; }
+  .hero .portrait { animation: appear 1.8s ease .1s backwards; }
+  .hero .stage { animation: arrive 1.2s cubic-bezier(.2,.8,.2,1) .25s backwards; }
+  .live { margin-top: 44px; display: flex; gap: 18px; font: 12px/1 "JetBrains Mono", monospace; color: var(--muted); }
+  .live span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 8px var(--accent); }
+
+  /* ---------- 3D device ---------- */
+  .stage { position: relative; display: grid; place-items: center; perspective: 1500px; padding: 40px 0 70px; }
+  .stage > * { grid-area: 1 / 1; }
+  .float { animation: float 7s ease-in-out infinite; transform-style: preserve-3d; }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+  .device { --rx: 4deg; --ry: -18deg; --rz: 0deg; position: relative; width: 300px; height: 620px; transform-style: preserve-3d;
+            transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz)); transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+  .device .slice { position: absolute; inset: 0; border-radius: 48px; background: #1B1B21; }
+  .device .back { position: absolute; inset: 0; border-radius: 48px; transform: translateZ(-16px); background: linear-gradient(135deg, #2B2B33, #0C0C0F 60%); box-shadow: 0 0 0 1px #34343C; }
+  .device .front { position: absolute; inset: 0; border-radius: 48px; padding: 11px; background: #08080A;
+                   box-shadow: inset 0 0 0 1.5px #44444E, inset 0 0 0 4px #0E0E12, 0 0 0 1px #1C1C22, 0 0 60px -18px rgba(139,92,255,.45); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: #0A0A0C; }
+  .screen > div { position: absolute; inset: 0; }
+  .screen > div[id] { contain: layout paint; }
+  .screen > .island { inset: auto; top: 10px; left: 50%; transform: translateX(-50%); width: 86px; height: 25px; border-radius: 13px; background: #000; z-index: 2; pointer-events: none; }
+  .screen > .glare { z-index: 3; pointer-events: none; border-radius: 37px; mix-blend-mode: screen; opacity: .3;
+                     background: linear-gradient(calc(115deg + var(--ry) * 2), rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 55%); transition: opacity .5s; }
+  .device.facing .glare { opacity: 0; }
+  .booting { display: grid; place-items: center; }
+  .booting::after { content: ""; width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(139,92,255,.25); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .halo { position: absolute; width: 360px; height: 560px; border-radius: 50%; background: radial-gradient(closest-side, rgba(139,92,255,.28), transparent); filter: blur(40px); pointer-events: none; z-index: -1; }
+  .floor { position: absolute; bottom: 18px; left: 50%; width: 300px; height: 46px; transform: translateX(-50%); border-radius: 50%;
+           background: radial-gradient(closest-side, rgba(0,0,0,.85), transparent), radial-gradient(closest-side, rgba(139,92,255,.18), transparent); filter: blur(6px); }
+
+  /* Phones and portrait tablets: one column, photo on top, everything centred. */
+  @media (max-width: 860px), (max-width: 1100px) and (orientation: portrait) {
+    .hero { grid-template-columns: minmax(0,1fr); min-height: 0; padding-top: 0; }
+    .portrait { position: relative; left: auto; transform: none; width: min(150%, 760px); margin: -40px 0 -34% calc((100% - min(150%, 760px)) / 2); grid-row: 1; filter: brightness(.95) contrast(1.05); }
+    .hero .copy { max-width: none; }
+    .stage { padding-top: 10px; }
+    .hero .copy { text-align: center; }
+    h1.name { display: block; width: fit-content; margin-left: auto; margin-right: auto; }
+    .hero .lede { margin-left: auto; margin-right: auto; }
+    .hero .cta, .hero .live { justify-content: center; }
+  }
+  /* Portrait tablets: a bigger photo, and a little more room around the name. */
+  @media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
+    .portrait { width: min(118%, 980px); margin: -30px 0 -30% calc((100% - min(118%, 980px)) / 2); }
+    h1.name { --s: clamp(44px, 6vw, 62px); }
+    .hero .lede { max-width: 30em; }
+    .hero .stage { padding-top: 30px; }
+  }
+  /* Landscape tablets: keep the desktop layout, with a slightly smaller phone so it fits the screen height. */
+  @media (min-width: 861px) and (max-width: 1180px) and (orientation: landscape) {
+    .hero { min-height: calc(100vh - 76px); padding-top: 12px; padding-bottom: 12px; gap: 0; }
+    .hero .stage { zoom: .84; }
+    .portrait { left: 55%; width: min(940px, 96%); }
+    .hero .copy { max-width: 480px; }
+  }
+  @media (max-width: 380px) { .device { transform: scale(.9) rotateX(var(--rx)) rotateY(var(--ry)); } }
+</style>
+<section class="wrap hero">
+  <div class="portrait" role="img" aria-label="Portrait of John Kenedy"></div>
+  <div class="copy">
+    <h1 class="name"><span class="first">John</span><span class="last">Kenedy<i>.</i></span></h1>
+    <p class="kicker">Android engineer — Kotlin, Jetpack Compose, Multiplatform</p>
+    <p class="lede">I build Android apps and explain the decisions behind them. <b>The phones on this page run real Compose code</b>, compiled for the web. Go ahead and touch them.</p>
+    <div class="cta">
+      <a class="btn" href="#work">See the work</a>
+      <a class="link" href="https://www.youtube.com/@johnkenedy">Watch the channel →</a>
+    </div>
+    <div class="live"><span>Compose running in your browser</span></div>
+  </div>
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="float">
+      <div class="device" data-ry="-18" data-rx="4" style="--rx:0deg;--ry:0deg">
+        <div class="back"></div>
+        <div class="front"><div class="screen"><div class="booting"></div><div id="phone-like"></div><div class="island"></div><div class="glare"></div></div></div>
+      </div>
+    </div>
+    <div class="floor"></div>
+  </div>
+</section>
+
+<style>
+  .work { padding-top: 110px; padding-bottom: 40px; }
+  .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 18px; }
+  h2 { font: 800 clamp(36px, 4.8vw, 58px)/1 "Inter Display", Inter, sans-serif; letter-spacing: -.04em; margin: 0; }
+  .sec-head p { color: var(--muted); margin: 0; max-width: 25em; }
+  .showroom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .bay { display: flex; flex-direction: column; align-items: center; }
+  .bay .stage { padding: 34px 0 64px; }
+  .bay .halo { opacity: .7; }
+  .spec { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 360px; padding: 22px 22px 20px; border-radius: 20px; background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); border: 1px solid var(--line); }
+  .spec .tag { font: 500 13px/1 Inter, sans-serif; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 12px; }
+  .spec .tag b { font: 700 13px/1 "JetBrains Mono", monospace; color: var(--ink); }
+  .spec h3 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -.015em; }
+  .spec p { color: var(--muted); margin: 0 0 16px; font-size: 15px; line-height: 1.55; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .chips code { font: 12px/1 "JetBrains Mono", monospace; color: var(--ink); padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .spec .links { display: flex; gap: 18px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+  .spec .links a { color: var(--ink); text-decoration: none; }
+  .spec .links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+  .spec .links span { color: var(--muted); }
+  .spec .links .soon { color: var(--accent); }
+  /* The empty bay: the outline of the next phone, waiting for the next video. */
+  .ghost { width: 300px; height: 620px; border-radius: 48px; border: 1.5px dashed rgba(255,255,255,.14); display: grid; place-items: center; text-align: center; color: var(--muted);
+           background: radial-gradient(closest-side, rgba(139,92,255,.06), transparent); }
+  .ghost b { display: block; font: 800 64px/1 "Inter Display", Inter, sans-serif; color: rgba(255,255,255,.12); letter-spacing: -.04em; margin-bottom: 10px; }
+  .ghost span { font-size: 14px; }
+  @media (max-width: 1100px) { .showroom { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bay-next { display: none; } }
+  @media (max-width: 760px) { .showroom { grid-template-columns: minmax(0,1fr); } }
+</style>
+<section class="wrap work" id="work">
+  <div class="sec-head">
+    <h2 class="sig"><span class="s1">The</span><span class="s2">showroom</span></h2>
+    <p>Every video on the channel ships a new phone here, running the code it explains.</p>
+  </div>
+  <div class="showroom">
+    <div class="bay">
+      <div class="stage">
+        <div class="halo"></div>
+        <div class="float" style="animation-delay:-2.3s">
+          <div class="device" data-ry="14" data-rx="3" style="--rx:0deg;--ry:0deg">
+            <div class="back"></div>
+            <div class="front"><div class="screen"><div class="booting"></div><div id="phone-spring"></div><div class="island"></div><div class="glare"></div></div></div>
+          </div>
+        </div>
+        <div class="floor"></div>
+      </div>
+      <div class="spec">
+        <div class="tag"><span>Animation</span><b>02</b></div>
+        <h3>Two numbers behind every spring</h3>
+        <p>Pick a preset or drag damping and stiffness, tap the track, and watch the overshoot they draw, live.</p>
+        <div class="chips"><code>Animatable</code><code>spring()</code><code>withFrameNanos</code></div>
+        <div class="links"><a href="https://github.com/johnkenedy">Code on GitHub →</a></div>
+      </div>
+    </div>
+    <div class="bay">
+      <div class="stage">
+        <div class="halo"></div>
+        <div class="float" style="animation-delay:-4.6s">
+          <div class="device" data-ry="0" data-rx="3" style="--rx:0deg;--ry:0deg">
+            <div class="back"></div>
+            <div class="front"><div class="screen"><div class="booting"></div><div id="phone-week1"></div><div class="island"></div><div class="glare"></div></div></div>
+          </div>
+        </div>
+        <div class="floor"></div>
+      </div>
+      <div class="spec">
+        <div class="tag"><span>Coroutines</span><b>03</b></div>
+        <h3>What does suspend compile to?</h3>
+        <p>The state machine the compiler writes for you, step by step. This phone gets its full demo when the video ships.</p>
+        <div class="chips"><code>suspend</code><code>Continuation</code><code>COROUTINE_SUSPENDED</code></div>
+        <div class="links"><span class="soon">● Video 1 · in the workshop</span></div>
+      </div>
+    </div>
+    <div class="bay bay-next">
+      <div class="stage">
+        <div class="ghost"><div><b>04</b><span>Next phone<br>ships with video 2</span></div></div>
+      </div>
+      <div class="spec">
+        <div class="tag"><span>Coroutines</span><b>04</b></div>
+        <h3>Structured concurrency</h3>
+        <p>Why cancelling a parent cancels its children, and the day that bites you in production.</p>
+        <div class="links"><span>Coming next</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .how { padding-top: 90px; padding-bottom: 100px; }
+  .how .sec-head { margin-bottom: 34px; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .card { padding: 26px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); }
+  .card .k { font: 700 13px/1 "JetBrains Mono", monospace; color: var(--accent); margin-bottom: 18px; }
+  .card h3 { font-size: 19px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+  @media (max-width: 860px) { .cards { grid-template-columns: minmax(0,1fr); } }
+</style>
+<section class="wrap how">
+  <div class="sec-head">
+    <h2 class="sig"><span class="s1">How</span><span class="s2">this page works</span></h2>
+    <p>The same Kotlin I'd ship in an Android app, running in your browser.</p>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="k">HTML</div><h3>The page is plain HTML</h3><p>Fast to load, and readable by search engines and screen readers.</p></div>
+    <div class="card"><div class="k">Kotlin → Wasm</div><h3>Every screen is Compose</h3><p>Each phone is a Compose Multiplatform viewport compiled to WebAssembly.</p></div>
+    <div class="card"><div class="k">CSS 3D</div><h3>The phones face you</h3><p>They lean toward your cursor and turn to face you when you reach for them, so taps land where you aim.</p></div>
+  </div>
+</section>
+</main>
+
+<style>
+  /* Contact: the invitation on the left, the three ways to reach me as a list on the right. */
+  .contact { padding-top: 64px; padding-bottom: 28px; border-top: 1px solid var(--line); }
+  .contact .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .contact h2 { font-size: clamp(40px, 5.4vw, 72px); margin-bottom: 18px; }
+  .contact p { color: var(--muted); max-width: 30em; margin: 0; font-size: 18px; }
+  .reach { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .reach a { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 16px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); transition: padding .25s, background .25s; }
+  .reach a:hover { padding-left: 12px; background: rgba(255,255,255,.025); }
+  .reach .ic { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+  .reach a.primary .ic { background: var(--ink); color: #0A0A0C; border-color: var(--ink); }
+  .reach svg { width: 18px; height: 18px; fill: currentColor; }
+  .reach b { display: block; font-size: 17px; font-weight: 600; }
+  .reach small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .reach .go { color: var(--muted); font-size: 20px; transition: transform .25s, color .25s; }
+  .reach a:hover .go { transform: translateX(4px); color: var(--accent); }
+  .legal { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 13px; margin-top: 48px; }
+  @media (max-width: 860px) {
+    .contact { padding-top: 48px; }
+    .contact .grid { grid-template-columns: minmax(0,1fr); gap: 28px; }
+    .legal { margin-top: 36px; justify-content: center; text-align: center; }
+  }
+</style>
+<footer class="wrap contact" id="contact">
+  <div class="grid">
+    <div>
+      <h2 class="sig"><span class="s1">Let's</span><span class="s2">build something<i>.</i></span></h2>
+      <p>I'm an Android engineer working with Kotlin, Jetpack Compose and Multiplatform. The fastest way to reach me is LinkedIn.</p>
+    </div>
+    <ul class="reach">
+      <li><a class="primary" href="https://www.linkedin.com/in/johnkenedy/"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11H3zM9.5 9.75h3.8v1.5h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1v5.45h-4v-4.83c0-1.15-.02-2.63-1.6-2.63-1.6 0-1.85 1.25-1.85 2.55v4.91h-4z"/></svg></span><span><b>LinkedIn</b><small>Messages and work</small></span><span class="go">&rarr;</span></a></li>
+      <li><a href="https://github.com/johnkenedy"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg></span><span><b>GitHub</b><small>The code behind every phone</small></span><span class="go">&rarr;</span></a></li>
+      <li><a href="https://www.youtube.com/@johnkenedy"><span class="ic"><svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9l5.8 3.1z"/></svg></span><span><b>YouTube</b><small>A new video every Thursday</small></span><span class="go">&rarr;</span></a></li>
+    </ul>
+  </div>
+  <div class="legal"><span>&copy; 2026 John Kenedy</span><span>Built with Kotlin, Compose Multiplatform and a lot of springs.</span></div>
+</footer>
+
+<script>
+{
+  const room = document.getElementById('room');
+  const devices = [...document.querySelectorAll('.device')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = matchMedia('(hover: none)').matches;
+
+  // Give each phone real thickness: stacked slices between the front and the back plate.
+  for (const d of devices) {
+    const back = d.querySelector('.back');
+    for (let z = 2; z < 16; z += 2) {
+      const s = document.createElement('div');
+      s.className = 'slice';
+      s.style.transform = `translateZ(${-z}px)`;
+      d.insertBefore(s, back.nextSibling);
+    }
+    if (touch || still) { d.style.setProperty('--ry', (+d.dataset.ry * .45) + 'deg'); d.style.setProperty('--rx', '2deg'); }
+  }
+
+  let mx = innerWidth / 2, my = innerHeight / 3, queued = false, booted = false;
+  // Compose measures each screen when it mounts; keep phones flat until every screen has mounted.
+  const screens = [...document.querySelectorAll('.screen > div[id]')];
+  const waitMounted = () => screens.every(el => el.shadowRoot || el.childElementCount)
+    ? setTimeout(() => { booted = true; frame(); }, 600)
+    : setTimeout(waitMounted, 250);
+  waitMounted();
+  let resizing;
+  addEventListener('resize', () => {
+    booted = false;
+    for (const d of devices) { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); }
+    clearTimeout(resizing);
+    resizing = setTimeout(() => { booted = true; frame(); }, 700);
+  });
+  const frame = () => {
+    queued = false;
+    room.style.setProperty('--mx', mx + 'px');
+    room.style.setProperty('--my', my + 'px');
+    if (touch || still || !booted) return;
+    for (const d of devices) {
+      const r = d.getBoundingClientRect();
+      const over = mx > r.left - 12 && mx < r.right + 12 && my > r.top - 12 && my < r.bottom + 12;
+      d.classList.toggle('facing', over);
+      if (over) { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); continue; }
+      const dx = Math.max(-1, Math.min(1, (mx - (r.left + r.width / 2)) / innerWidth * 2));
+      const dy = Math.max(-1, Math.min(1, (my - (r.top + r.height / 2)) / innerHeight * 2));
+      d.style.setProperty('--ry', (+d.dataset.ry + dx * 14) + 'deg');
+      d.style.setProperty('--rx', (+d.dataset.rx - dy * 9) + 'deg');
+    }
+  };
+  addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!queued) { queued = true; requestAnimationFrame(frame); } }, { passive: true });
+  const bar = document.getElementById('bar');
+  addEventListener('scroll', () => { bar.classList.toggle('scrolled', scrollY > 10); if (!queued) { queued = true; requestAnimationFrame(frame); } }, { passive: true });
+  frame();
+
+  // Browsers without WebAssembly GC can't run the phones; say so instead of spinning forever.
+  const ok = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,95,1,120,0]));
+  if (!ok) for (const b of document.querySelectorAll('.booting')) {
+    b.textContent = "This browser can't run the demo. Try a recent Chrome, Firefox or Safari.";
+    b.style.cssText = 'padding:28px;text-align:center;color:#8E8E98;font-size:14px';
+    b.classList.remove('booting');
+  }
+}
+</script>
+<script src="composeApp.js"></script>
+</body>
+</html>
