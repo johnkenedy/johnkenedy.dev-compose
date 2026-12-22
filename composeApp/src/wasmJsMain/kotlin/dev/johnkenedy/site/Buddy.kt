@@ -18,13 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
@@ -50,10 +45,8 @@ object Hearts {
     var phoneTaps by mutableIntStateOf(0)
 }
 
-// The companion lives in a fixed 300 x 300 box; the heart sits in the middle, with room for its glow all round.
+// The companion's canvas box is 300 x 300; Jowl himself is the #jowl element the loop moves alongside it.
 private const val BOX_W = 300.0
-private const val HEART_X = 150.0
-private const val HEART_Y = 150.0
 
 private class Line(val text: String, val id: Int, val sticky: Boolean)
 
@@ -115,6 +108,8 @@ private var scrollBeat = 0.0
 private var scrollBeatAt = 0L
 private fun hourNow(): Int = js("new Date().getHours()")
 
+private val Greetings = setOf("visit", "night", "morning", "back", "linkedin", "leave-right", "cousin")
+
 /** What the companion says. Pools give it a few ways to say the same thing, so repeats don't sound canned. */
 private object Says {
     val fast = listOf("Whoa, slow down!", "Too fast! My eyes!", "Is this a speedrun?", "Zoom zoom. I can't keep up.", "Speed limit is 60 frames per second!")
@@ -139,6 +134,17 @@ fun Buddy(containerId: String) {
     // The bubble is real HTML: this Compose version paints its web canvas opaque, so the canvas only holds
     // the heart on black, blended onto the page with mix-blend-mode: lighten (black disappears, light stays).
     val sayEl = remember { document.getElementById("$containerId-say")?.unsafeCast<HTMLElement>() }
+    val jowl = remember { document.getElementById("jowl")?.unsafeCast<HTMLElement>() }
+    val frames = remember {
+        val m = mutableMapOf<String, HTMLElement>()
+        val imgs = jowl?.querySelectorAll("img[data-f]")
+        if (imgs != null) for (i in 0 until imgs.length) {
+            val e = imgs.item(i)?.unsafeCast<HTMLElement>() ?: continue
+            m[e.getAttribute("data-f") ?: continue] = e
+        }
+        m
+    }
+    val shownFrame = remember { arrayOf("") }
     val shownEl = remember { sayEl?.querySelector(".shown")?.unsafeCast<HTMLElement>() }
     val restEl = remember { sayEl?.querySelector(".rest")?.unsafeCast<HTMLElement>() }
     val touch = remember { window.matchMedia("(hover: none)").matches }
@@ -167,6 +173,8 @@ fun Buddy(containerId: String) {
     var frame by remember { mutableLongStateOf(0L) }
     var cornerBusy by remember { mutableStateOf(false) }
     var cornerCheckedAt by remember { mutableLongStateOf(-1_000L) }
+    var bubbleCheckedAt by remember { mutableLongStateOf(-1_000L) }
+    var bubbleAside by remember { mutableStateOf(false) }
     val hop = remember { Animatable(0f) }
     val appear = remember { Animatable(0f) }
 
@@ -182,6 +190,7 @@ fun Buddy(containerId: String) {
     var blushUntil by remember { mutableLongStateOf(0L) }
     var asleep by remember { mutableStateOf(false) }
     var hiddenAt by remember { mutableLongStateOf(-1L) }
+    var waveUntil by remember { mutableLongStateOf(0L) }
     val samples = remember { ArrayDeque<Sample>() }
 
     // ---------------------------------------------------------------- speech
@@ -201,6 +210,7 @@ fun Buddy(containerId: String) {
         if (!force && (line != null || now() - lastSpoke < 4000)) return
         if (!force && (touch || window.innerWidth <= 860) && cornerBusy) return   // waits for a corner with nothing to read under it
         said += key; speak(texts.random())
+        if (key in Greetings) waveUntil = now() + 1800
     }
     /** Repeatable reactions: a cooldown per kind, and the next line of the pool each time. */
     fun react(key: String, pool: List<String>, cooldown: Long = 20_000) {
@@ -232,6 +242,7 @@ fun Buddy(containerId: String) {
         asleep = false
         line = null
         react("wake", Says.wake, 0)
+        waveUntil = now() + 1800
     }
 
     // ---------------------------------------------------------------- how the cursor moves
@@ -481,10 +492,19 @@ fun Buddy(containerId: String) {
                     val by = posY - bh / 2 - hop.value * 10
                     b.style.transform = "translate(${bx.toInt()}px, ${by.toInt()}px) scale(${0.85 + 0.15 * kk})"
                 } else {
-                    val bx = (posX - bw / 2).coerceIn(8.0, vw - bw - 8)
-                    val by = posY - 36 - 14 - bh - hop.value * 18
+                    // above his head, unless that would cover text: then up and to the side, tail toward him
+                    var bx = (posX - bw / 2).coerceIn(8.0, vw - bw - 8)
+                    var by = posY - 100 - bh - hop.value * 18
+                    var tail = posX - bx
+                    if (ms - bubbleCheckedAt > 300) { bubbleCheckedAt = ms; bubbleAside = !clearOfText(bx + bw / 2, by + bh / 2) }
+                    if (bubbleAside) {
+                        val right = posX + 60 + bw < vw - 8
+                        bx = if (right) posX + 60 else (posX - 60 - bw).coerceAtLeast(8.0)
+                        by = posY - 30 - bh - hop.value * 18
+                        tail = if (right) 18.0 else bw - 18.0
+                    }
                     b.style.transform = "translate(${bx.toInt()}px, ${by.toInt()}px) scale(${0.85 + 0.15 * kk})"
-                    b.style.setProperty("--tail", "${(posX - bx).toInt()}px")
+                    b.style.setProperty("--tail", "${tail.toInt()}px")
                 }
                 b.style.opacity = (kk * appear.value).toString()
             }
@@ -508,24 +528,9 @@ fun Buddy(containerId: String) {
         drawRect(Color.Black)
         val ms = now()
         val secs = frame / 1e9
-        val scaleK = size.width / BOX_W.toFloat()
-        val c = Offset((HEART_X * scaleK).toFloat(), (HEART_Y * scaleK).toFloat())
         val s = size.width * 0.24f
         val leaving = ms < leavingUntil
         val dizzy = ms < dizzyUntil
-        // its own little spotlight, like the cursor's, only smaller (dimmer while it sleeps)
-        val glowA = if (asleep) 0.16f else 0.30f
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFE8A54B).copy(alpha = glowA * 0.7f), Studio.Accent.copy(alpha = glowA * 0.35f), Color.Transparent), center = c, radius = s * 1.35f), s * 1.35f, c)
-        // eyes: on the cursor; rolling around when dizzy
-        val look = when {
-            dizzy -> Offset(cos(secs * 14).toFloat() * 0.9f, sin(secs * 14).toFloat() * 0.9f)
-            mouseX < 0 -> Offset(-0.3f, 0.2f)
-            else -> {
-                val dx = mouseX - posX; val dy = mouseY - posY
-                val a = atan2(dy, dx); val reach = min(1.0, hypot(dx, dy) / 160.0)
-                Offset((cos(a) * reach).toFloat(), (sin(a) * reach).toFloat())
-            }
-        }
         val speed = hypot(velX, velY)
         var tilt = (velX * 0.03).coerceIn(-16.0, 16.0).toFloat()
         if (ms < wobbleUntil) tilt += (sin(secs * 22) * 14 * ((wobbleUntil - ms) / 1600.0)).toFloat()
@@ -533,25 +538,34 @@ fun Buddy(containerId: String) {
         val stretch = (speed / 2500.0).coerceAtMost(0.12).toFloat()
         val bob = if (asleep) sin(secs * 1.2).toFloat() * s * 0.05f else sin(secs * 2.6).toFloat() * s * 0.03f
         val ch = line?.let { l -> if (talking && !l.sticky) l.text[(typed - 1).coerceAtLeast(0)] else null }
-        val mouth = when {
-            ch != null -> 0.45f + 0.4f * sin(secs * 9).toFloat()     // a slow open-and-close, not one snap per letter
-            asleep -> 0.12f + 0.06f * sin(secs * 1.2).toFloat()
-            leaving -> 0.6f
-            dizzy -> 0.3f
-            else -> 0f
-        }
         val lid = if (asleep) 1f else blink
-        translate(c.x, c.y + bob - hop.value * s * 0.25f) {
-            rotate(tilt, pivot = Offset.Zero) {
-                scale(1f - stretch * 0.5f, 1f + stretch, pivot = Offset(0f, s * 0.42f)) {
-                    drawOwl(s * 1.08f, look, lid, mouth, (ms / 130).toInt(), flap = ((sin(secs * 16) + 1) / 2 * max(if (speed > 60) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))).toFloat())
-                    if (ms < blushUntil) {
-                        val a = ((blushUntil - ms) / 600.0).coerceIn(0.0, 1.0).toFloat() * 0.55f
-                        for (side in listOf(-1f, 1f)) drawOval(Color(0xFFFF7399).copy(alpha = a),
-                            topLeft = Offset(side * s * 0.3f - s * 0.06f, s * 0.04f), size = androidx.compose.ui.geometry.Size(s * 0.12f, s * 0.06f))
-                    }
-                }
-            }
+        // Jowl is a set of drawings (one per pose and in-between), swapped like flip-book pages;
+        // the motion around them (hop, bob, lean, stretch, spin) is done here.
+        val flap = max(if (speed > 60) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))
+        val pose = when {
+            asleep -> "sleep"
+            flap > 0.15 -> listOf("fly-up", "fly-mid", "fly-down", "fly-mid")[((secs * 12).toInt()) % 4]
+            dizzy || leaving -> "surprised"
+            ms < waveUntil -> if (((secs * 5).toInt()) % 2 == 0) "wave" else "wave2"
+            ch != null -> if (((secs * 7).toInt()) % 2 == 0) "talk" else "talk-shut"
+            line != null -> "talk-shut"
+            anchor?.kind == "after" -> "point"
+            lid > 0.75f -> "blink2"
+            lid > 0.25f -> "blink1"
+            else -> "idle"
+        }
+        if (pose != shownFrame[0]) {
+            frames[shownFrame[0]]?.classList?.remove("on")
+            frames[pose]?.classList?.add("on")
+            shownFrame[0] = pose
+        }
+        jowl?.let { j ->
+            val jw = j.offsetWidth.toDouble(); val jh = j.offsetHeight.toDouble()
+            val lift = (bob - hop.value * s * 0.25f).toDouble()
+            val flip = if (pose == "point") -1 else 1
+            j.style.transform = "translate(${(posX - jw / 2).toInt()}px, ${(posY - jh * 0.46 + lift).toInt()}px) rotate(${tilt}deg) scale(${(flip * (1f - stretch * 0.5f))}, ${1f + stretch})"
+            j.style.opacity = appear.value.toString()
+            j.classList.toggle("blush", ms < blushUntil)
         }
     }
 }
