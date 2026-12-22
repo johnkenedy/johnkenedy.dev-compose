@@ -28,6 +28,18 @@ import kotlin.math.sqrt
 
 // The heart's drawing, shared by the phone demo and the course's build-along, in the owl's hand-drawn style.
 
+/**
+ * Hand-drawn wobble: every point is nudged by a small offset that changes a few times a second,
+ * the way a traditionally animated line "boils" between drawings. `boil` picks the drawing.
+ */
+internal class Wobble(private val boil: Int, private val amount: Float) {
+    fun at(x: Float, y: Float, i: Int): Offset {
+        val a = sin((i * 12.9898f + boil * 78.233f)) * 43758.547f
+        val b = sin((i * 39.346f + boil * 11.135f)) * 24634.635f
+        return Offset(x + (a - kotlin.math.floor(a) - .5f) * amount, y + (b - kotlin.math.floor(b) - .5f) * amount)
+    }
+}
+
 /** Which hand-drawn frame to show; it changes a few times a second so the line "boils" like the owl's. */
 @Composable internal fun rememberBoil(): Int {
     val boil by produceState(0) { while (true) { delay(130); value++ } }
