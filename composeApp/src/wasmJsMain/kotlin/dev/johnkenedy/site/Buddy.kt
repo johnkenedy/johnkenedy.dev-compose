@@ -71,6 +71,11 @@ private class Perch(val el: Element, val kind: String) {
         return when (kind) {
             "title" -> textRight(el) + 58.0 to r.top + r.height * 0.5 + 6.0             // just after the title's last letter
             "corner" -> r.right - 36.0 to r.top - 20.0                                  // sitting on a card's top corner
+            "branch" -> {                                                               // standing on a drawn branch, feet on its top edge
+                val tx = el.getAttribute("data-tipx")?.toDoubleOrNull() ?: 0.75
+                val ty = el.getAttribute("data-tipy")?.toDoubleOrNull() ?: 0.3
+                r.left + r.width * tx to r.top + r.height * ty - 40.0
+            }
             "after" -> {                                                                // after the last button of a group
                 val last = el.lastElementChild?.getBoundingClientRect() ?: r
                 last.right + 64.0 to last.top + last.height * 0.5 + 10.0
@@ -80,10 +85,11 @@ private class Perch(val el: Element, val kind: String) {
     }
 }
 
-/** Titles, cards and button groups visible now. A page can add its own with data-perch="title|corner|after". */
+/** Branches, cards and the note visible now. A page can add its own with data-perch="branch|corner|title|after". */
 private fun perchesOnScreen(): List<Perch> {
     val out = mutableListOf<Perch>()
-    val nodes = document.querySelectorAll("h2.sig, .sec-head .sig, .card, .spec, .cta, [data-perch]")
+    // titles and buttons are left out: he lands on branches, cards and the BriefBook note, not in mid-air
+    val nodes = document.querySelectorAll(".card, .spec, [data-perch]")
     val vh = window.innerHeight.toDouble()
     for (i in 0 until nodes.length) {
         val e = nodes.item(i)?.unsafeCast<Element>() ?: continue
