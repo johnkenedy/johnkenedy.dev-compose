@@ -25,3 +25,7 @@ gradle wasmJsBrowserDistribution
 ```
 
 The output lands in `composeApp/build/dist/wasmJs/productionExecutable/` (`composeApp.js` plus two `.wasm` files). Copy those next to the site's HTML to publish.
+
+## License
+
+The code is under the [MIT License](LICENSE). Not covered by it: the photo in `resources/img/` and the owl and heart characters, which stay mine (all rights reserved), and the fonts, which keep their own licences (Inter, JetBrains Mono and Mrs Saint Delafield are under the SIL Open Font License).
