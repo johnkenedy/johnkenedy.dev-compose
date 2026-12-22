@@ -440,12 +440,12 @@ fun Buddy(containerId: String) {
             val compact = touch || vw <= 860
             val corners = if (compact) listOf(vw - 40.0 to vh - 42.0, 40.0 to vh - 42.0) else listOf(vw - 64.0 to vh - 64.0, 64.0 to vh - 64.0)
             fun fits(x: Double, y: Double) = x in 50.0..(vw - 50.0) && y in 130.0..(vh - 50.0)
-            fun nearCursor(x: Double, y: Double) = mouseX >= 0 && hypot(mouseX - x, mouseY - y) < 170
+            fun nearCursor(x: Double, y: Double) = mouseX >= 0 && hypot(mouseX - x, mouseY - y) < 110
             val here = anchor?.spot()
             val valid = here != null && fits(here.first, here.second)
             val crowded = here?.let { nearCursor(it.first, it.second) } ?: nearCursor(corners[perch].first, corners[perch].second)
             val bored = ms - anchoredAt > stayFor
-            if (!touch && !still && !asleep && !scrolling && ms - lastHop > 1200 && (crowded || bored || (anchor != null && !valid) || (anchor == null && ms - anchoredAt > 2500))) {
+            if (!touch && !still && !asleep && !scrolling && ms - lastHop > 4000 && (crowded || bored || (anchor != null && !valid) || (anchor == null && ms - anchoredAt > 6000))) {
                 val options = perchesOnScreen().map { it to it.spot() }
                     .filter { (p, xy) -> xy != null && fits(xy.first, xy.second) && !nearCursor(xy.first, xy.second) && p.el != anchor?.el && clearOfText(xy.first, xy.second) }
                 val pick = options.maxByOrNull { (_, xy) -> -abs(xy!!.second - vh * 0.45) / vh + Random.nextDouble() * 0.6 }
@@ -455,7 +455,7 @@ fun Buddy(containerId: String) {
                     if (crowded) perch = corners.indices.maxBy { i -> hypot(mouseX - corners[i].first, mouseY - corners[i].second) }
                 }
                 if (crowded) react("room", Says.room, 12_000)
-                anchoredAt = ms; lastHop = ms; stayFor = 9_000L + Random.nextLong(7_000)
+                anchoredAt = ms; lastHop = ms; stayFor = 25_000L + Random.nextLong(15_000)
             }
             if (touch || still) { anchor = null; perch = 0 }
             val spot = anchor?.spot()
@@ -469,7 +469,7 @@ fun Buddy(containerId: String) {
                 if (ms - cornerCheckedAt > 250) { cornerCheckedAt = ms; cornerBusy = !clearOfText(corners[perch].first, corners[perch].second) }
                 if (line == null && (ms - scrolledAt < 1200 || cornerBusy)) targetY = vh + 10.0
             }
-            val (k, c) = if (ms - scrolledAt < 350) 90.0 to 18.0 else 38.0 to 10.5       // stick closer while the page moves
+            val (k, c) = if (ms - scrolledAt < 350) 90.0 to 18.0 else 20.0 to 8.9       // stick closer while the page moves
             velX += (k * (targetX - posX) - c * velX) * dt
             velY += (k * (targetY - posY) - c * velY) * dt
             posX += velX * dt; posY += velY * dt
@@ -532,19 +532,19 @@ fun Buddy(containerId: String) {
         val leaving = ms < leavingUntil
         val dizzy = ms < dizzyUntil
         val speed = hypot(velX, velY)
-        var tilt = (velX * 0.03).coerceIn(-16.0, 16.0).toFloat()
+        var tilt = (velX * 0.015).coerceIn(-8.0, 8.0).toFloat()
         if (ms < wobbleUntil) tilt += (sin(secs * 22) * 14 * ((wobbleUntil - ms) / 1600.0)).toFloat()
         tilt += (spinAngle % 360).toFloat()
         val stretch = (speed / 2500.0).coerceAtMost(0.12).toFloat()
-        val bob = if (asleep) sin(secs * 1.2).toFloat() * s * 0.05f else sin(secs * 2.6).toFloat() * s * 0.03f
+        val bob = if (asleep) sin(secs * 1.2).toFloat() * s * 0.04f else sin(secs * 1.8).toFloat() * s * 0.012f
         val ch = line?.let { l -> if (talking && !l.sticky) l.text[(typed - 1).coerceAtLeast(0)] else null }
         val lid = if (asleep) 1f else blink
         // Jowl is a set of drawings (one per pose and in-between), swapped like flip-book pages;
         // the motion around them (hop, bob, lean, stretch, spin) is done here.
-        val flap = max(if (speed > 60) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))
+        val flap = max(if (speed > 140) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))
         val pose = when {
             asleep -> "sleep"
-            flap > 0.15 -> listOf("fly-up", "fly-mid", "fly-down", "fly-mid")[((secs * 12).toInt()) % 4]
+            flap > 0.45 -> listOf("fly-up", "fly-mid", "fly-down", "fly-mid")[((secs * 12).toInt()) % 4]
             dizzy || leaving -> "surprised"
             ms < waveUntil -> if (((secs * 5).toInt()) % 2 == 0) "wave" else "wave2"
             ch != null -> if (((secs * 7).toInt()) % 2 == 0) "talk" else "talk-shut"
@@ -561,7 +561,7 @@ fun Buddy(containerId: String) {
         }
         jowl?.let { j ->
             val jw = j.offsetWidth.toDouble(); val jh = j.offsetHeight.toDouble()
-            val lift = (bob - hop.value * s * 0.25f).toDouble()
+            val lift = (bob - hop.value * s * 0.12f).toDouble()
             val flip = if (pose == "point") -1 else 1
             j.style.transform = "translate(${(posX - jw / 2).toInt()}px, ${(posY - jh * 0.46 + lift).toInt()}px) rotate(${tilt}deg) scale(${(flip * (1f - stretch * 0.5f))}, ${1f + stretch})"
             j.style.opacity = appear.value.toString()
