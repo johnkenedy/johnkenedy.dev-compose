@@ -483,6 +483,7 @@ fun Buddy(containerId: String) {
                 val kk = bubble.value
                 val bw = b.offsetWidth.toDouble(); val bh = b.offsetHeight.toDouble()
                 b.classList.toggle("side", compact)
+                if (compact) { b.classList.remove("aside"); b.classList.remove("toleft") }
                 val heartOnLeft = posX < vw / 2
                 b.classList.toggle("flip", compact && heartOnLeft)
                 if (compact) {
@@ -497,12 +498,16 @@ fun Buddy(containerId: String) {
                     var by = posY - 100 - bh - hop.value * 18
                     var tail = posX - bx
                     if (ms - bubbleCheckedAt > 300) { bubbleCheckedAt = ms; bubbleAside = !clearOfText(bx + bw / 2, by + bh / 2) }
+                    var onLeft = false
                     if (bubbleAside) {
                         val right = posX + 60 + bw < vw - 8
                         bx = if (right) posX + 60 else (posX - 60 - bw).coerceAtLeast(8.0)
                         by = posY - 30 - bh - hop.value * 18
                         tail = if (right) 18.0 else bw - 18.0
+                        onLeft = !right
                     }
+                    b.classList.toggle("aside", bubbleAside)
+                    b.classList.toggle("toleft", bubbleAside && onLeft)
                     b.style.transform = "translate(${bx.toInt()}px, ${by.toInt()}px) scale(${0.85 + 0.15 * kk})"
                     b.style.setProperty("--tail", "${tail.toInt()}px")
                 }
