@@ -42,7 +42,8 @@ internal class Wobble(private val boil: Int, private val amount: Float) {
 
 /** Which hand-drawn frame to show; it changes a few times a second so the line "boils" like the owl's. */
 @Composable internal fun rememberBoil(): Int {
-    val boil by produceState(0) { while (true) { delay(130); value++ } }
+    val onScreen = LocalOnScreen.current
+    val boil by produceState(0, onScreen) { while (onScreen) { delay(130); value++ } }
     return boil
 }
 

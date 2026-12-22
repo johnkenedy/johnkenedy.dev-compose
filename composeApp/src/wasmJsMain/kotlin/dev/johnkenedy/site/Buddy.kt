@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -118,7 +117,6 @@ private object Says {
  */
 @Composable
 fun Buddy(containerId: String) {
-    val el = remember { document.getElementById(containerId)?.unsafeCast<HTMLElement>() }
     // The bubble is real HTML: this Compose version paints its web canvas opaque, so the canvas only holds
     // black, blended away with mix-blend-mode: lighten; Jowl himself is the #jowl drawings moved from here.
     val sayEl = remember { document.getElementById("$containerId-say")?.unsafeCast<HTMLElement>() }
@@ -132,7 +130,7 @@ fun Buddy(containerId: String) {
         }
         m
     }
-    val shownFrame = remember { arrayOf("") }
+    val shownFrame = remember { arrayOf("idle") }          // the drawing the page starts with
     val shownEl = remember { sayEl?.querySelector(".shown")?.unsafeCast<HTMLElement>() }
     val restEl = remember { sayEl?.querySelector(".rest")?.unsafeCast<HTMLElement>() }
     val touch = remember { window.matchMedia("(hover: none)").matches }
@@ -158,7 +156,6 @@ fun Buddy(containerId: String) {
     var stayFor by remember { mutableLongStateOf(10_000L) }
     var lastHop by remember { mutableLongStateOf(-10_000L) }
     var scrolledAt by remember { mutableLongStateOf(-10_000L) }
-    var frame by remember { mutableLongStateOf(0L) }
     var cornerBusy by remember { mutableStateOf(false) }
     var cornerCheckedAt by remember { mutableLongStateOf(-1_000L) }
     var bubbleCheckedAt by remember { mutableLongStateOf(-1_000L) }
@@ -418,6 +415,68 @@ fun Buddy(containerId: String) {
         }
     }
 
+    var blink by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val b = Animatable(0f)
+        while (true) {
+            delay(2400L + Random.nextLong(2800))
+            b.animateTo(1f, tween(90)) { blink = value }
+            b.animateTo(0f, tween(150)) { blink = value }
+        }
+    }
+
+    // ---------------------------------------------------------------- drawing
+    // Jowl is a set of drawings (one per pose and in-between), swapped like flip-book pages, on the #jowl element;
+    // Compose paints nothing. Only what changed is written to the page.
+    val lastTransform = remember { arrayOf("", "") }
+    fun paint(t: Long, box: Double) {
+        val ms = now()
+        val secs = t / 1e9
+        val s = (box * 0.24).toFloat()
+        val leaving = ms < leavingUntil
+        val dizzy = ms < dizzyUntil
+        val speed = hypot(velX, velY)
+        var tilt = (velX * 0.015).coerceIn(-8.0, 8.0).toFloat()
+        // a small lean into the motion, plus the spin when you draw circles at him
+        tilt += (spinAngle % 360).toFloat()
+        val stretch = (speed / 2500.0).coerceAtMost(0.12).toFloat()
+        val bob = if (asleep) sin(secs * 1.2).toFloat() * s * 0.04f else sin(secs * 1.8).toFloat() * s * 0.012f
+        val ch = line?.let { l -> if (talking && !l.sticky) l.text[(typed - 1).coerceAtLeast(0)] else null }
+        val lid = if (asleep) 1f else blink
+        // Jowl is a set of drawings (one per pose and in-between), swapped like flip-book pages;
+        // the motion around them (hop, bob, lean, stretch) is done here.
+        val flap = max(if (speed > 140) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))
+        val pose = when {
+            asleep -> "sleep"
+            flap > 0.3 -> listOf("fly-up", "fly-mid", "fly-down", "fly-mid")[((secs * 12).toInt()) % 4]
+            dizzy || leaving || ms < wobbleUntil || abs(spinTarget - spinAngle) > 5 -> "surprised"
+            ms < waveUntil -> if (((secs * 5).toInt()) % 2 == 0) "wave" else "wave2"
+            ch != null -> if (((secs * 7).toInt()) % 2 == 0) "talk" else "talk-shut"
+            line != null -> "talk-shut"
+            anchor?.el?.matches(".note-play") == true -> "point"
+            lid > 0.75f -> "blink2"
+            lid > 0.25f -> "blink1"
+            else -> "idle"
+        }
+        if (pose != shownFrame[0]) {
+            frames[shownFrame[0]]?.classList?.remove("on")
+            frames[pose]?.classList?.add("on")
+            shownFrame[0] = pose
+        }
+        jowl?.let { j ->
+            val jw = j.offsetWidth.toDouble(); val jh = j.offsetHeight.toDouble()
+            // standing on something: still, the way a bird on a branch is; the bob and hop are for the air
+            val perched = anchor != null && speed < 40
+            val lift = if (perched) 0.0 else (bob - hop.value * s * 0.12f).toDouble()
+            // facing the middle of the page, so a raised or pointing wing never points off screen
+            val flip = if (posX > window.innerWidth / 2.0) -1 else 1
+            val tf = "translate(${(posX - jw / 2).toInt()}px, ${(posY - jh * 0.46 + lift).toInt()}px) rotate(${(tilt * 10).toInt() / 10.0}deg) scale(${((flip * (1f - stretch * 0.5f)) * 100).toInt() / 100.0}, ${((1f + stretch) * 100).toInt() / 100.0})"
+            if (tf != lastTransform[0]) { j.style.transform = tf; lastTransform[0] = tf }
+            val op = appear.value.toString()
+            if (op != lastTransform[1]) { j.style.opacity = op; lastTransform[1] = op }
+        }
+    }
+
     // ---------------------------------------------------------------- motion
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
@@ -477,9 +536,7 @@ fun Buddy(containerId: String) {
             velX += (k * (targetX - posX) - c * velX) * dt
             velY += (k * (targetY - posY) - c * velY) * dt
             posX += velX * dt; posY += velY * dt
-            val half = (el?.offsetWidth?.toDouble() ?: BOX_W) / 2
-            el?.style?.transform = "translate(${(posX - half).toInt()}px, ${(posY - half).toInt()}px)"
-            el?.style?.opacity = appear.value.toString()
+            val half = if (compact) 100.0 else BOX_W / 2
             sayEl?.let { b ->
                 val kk = bubble.value
                 val bw = b.offsetWidth.toDouble(); val bh = b.offsetHeight.toDouble()
@@ -521,66 +578,11 @@ fun Buddy(containerId: String) {
                 }
                 b.style.opacity = (if (!compact && bubbleSpot < 0) 0.0 else kk * appear.value).toString()
             }
-            frame = t
-        }
-    }
-
-    var blink by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val b = Animatable(0f)
-        while (true) {
-            delay(2400L + Random.nextLong(2800))
-            b.animateTo(1f, tween(90)) { blink = value }
-            b.animateTo(0f, tween(150)) { blink = value }
-        }
-    }
-
-    // ---------------------------------------------------------------- drawing
-    Canvas(Modifier.fillMaxSize()) {
-        @Suppress("UNUSED_EXPRESSION") frame
-        drawRect(Color.Black)
-        val ms = now()
-        val secs = frame / 1e9
-        val s = size.width * 0.24f
-        val leaving = ms < leavingUntil
-        val dizzy = ms < dizzyUntil
-        val speed = hypot(velX, velY)
-        var tilt = (velX * 0.015).coerceIn(-8.0, 8.0).toFloat()
-        // a small lean into the motion, plus the spin when you draw circles at him
-        tilt += (spinAngle % 360).toFloat()
-        val stretch = (speed / 2500.0).coerceAtMost(0.12).toFloat()
-        val bob = if (asleep) sin(secs * 1.2).toFloat() * s * 0.04f else sin(secs * 1.8).toFloat() * s * 0.012f
-        val ch = line?.let { l -> if (talking && !l.sticky) l.text[(typed - 1).coerceAtLeast(0)] else null }
-        val lid = if (asleep) 1f else blink
-        // Jowl is a set of drawings (one per pose and in-between), swapped like flip-book pages;
-        // the motion around them (hop, bob, lean, stretch) is done here.
-        val flap = max(if (speed > 140) min(1.0, speed / 500.0) else 0.0, scrollBeat * (1.0 - (ms - scrollBeatAt) / 500.0).coerceIn(0.0, 1.0))
-        val pose = when {
-            asleep -> "sleep"
-            flap > 0.3 -> listOf("fly-up", "fly-mid", "fly-down", "fly-mid")[((secs * 12).toInt()) % 4]
-            dizzy || leaving || ms < wobbleUntil || abs(spinTarget - spinAngle) > 5 -> "surprised"
-            ms < waveUntil -> if (((secs * 5).toInt()) % 2 == 0) "wave" else "wave2"
-            ch != null -> if (((secs * 7).toInt()) % 2 == 0) "talk" else "talk-shut"
-            line != null -> "talk-shut"
-            anchor?.el?.matches(".note-play") == true -> "point"
-            lid > 0.75f -> "blink2"
-            lid > 0.25f -> "blink1"
-            else -> "idle"
-        }
-        if (pose != shownFrame[0]) {
-            frames[shownFrame[0]]?.classList?.remove("on")
-            frames[pose]?.classList?.add("on")
-            shownFrame[0] = pose
-        }
-        jowl?.let { j ->
-            val jw = j.offsetWidth.toDouble(); val jh = j.offsetHeight.toDouble()
-            // standing on something: still, the way a bird on a branch is; the bob and hop are for the air
-            val perched = anchor != null && speed < 40
-            val lift = if (perched) 0.0 else (bob - hop.value * s * 0.12f).toDouble()
-            // facing the middle of the page, so a raised or pointing wing never points off screen
-            val flip = if (posX > window.innerWidth / 2.0) -1 else 1
-            j.style.transform = "translate(${(posX - jw / 2).toInt()}px, ${(posY - jh * 0.46 + lift).toInt()}px) rotate(${tilt}deg) scale(${(flip * (1f - stretch * 0.5f))}, ${1f + stretch})"
-            j.style.opacity = appear.value.toString()
+            paint(t, half * 2)
+            // at rest (no flight, spin, blink, hop or bubble moving) nothing on screen changes faster than the
+            // talking flip-book, so 20 updates a second show exactly the same; the phones get their time back
+            val resting = hypot(velX, velY) < 3 && spinVel == 0.0 && blink == 0f && !hop.isRunning && !bubble.isRunning && !appear.isRunning
+            if (resting) delay(45)
         }
     }
 }

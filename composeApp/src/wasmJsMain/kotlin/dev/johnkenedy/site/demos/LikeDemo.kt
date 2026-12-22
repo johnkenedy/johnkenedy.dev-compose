@@ -84,6 +84,7 @@ import dev.johnkenedy.site.mono
 import dev.johnkenedy.site.sans
 import dev.johnkenedy.site.drawBubble
 import dev.johnkenedy.site.Hearts
+import dev.johnkenedy.site.LocalOnScreen
 import dev.johnkenedy.site.drawEyes
 import dev.johnkenedy.site.drawHeart
 import dev.johnkenedy.site.drawMouth
@@ -174,9 +175,12 @@ fun LikeDemo(containerId: String) {
     }
     val talking = speech != null && typed < (speech?.text?.length ?: 0)
 
+    val onScreenNow = remember { booleanArrayOf(true) }
+    onScreenNow[0] = LocalOnScreen.current
     // The eyes follow the mouse anywhere on the page, not only over the phone.
     DisposableEffect(containerId, density) {
-        val listener: (Event) -> Unit = { e ->
+        val listener: (Event) -> Unit = listener@{ e ->
+            if (!onScreenNow[0]) return@listener
             val me = e.unsafeCast<MouseEvent>()
             val rect = document.getElementById(containerId)?.getBoundingClientRect()
             if (rect != null) {
@@ -231,19 +235,17 @@ fun LikeDemo(containerId: String) {
         lastMood = mood
     }
 
-    // A blink every few seconds, so it looks alive even when nobody taps it.
-    LaunchedEffect(Unit) {
-        while (true) {
+    // A blink every few seconds, so it looks alive even when nobody taps it (only while the phone is on screen).
+    val onScreen = LocalOnScreen.current
+    LaunchedEffect(onScreen) {
+        while (onScreen) {
             delay(2200L + Random.nextLong(2800))
             blink.animateTo(1f, tween(90, easing = FastOutSlowInEasing))
             blink.animateTo(0f, tween(150, easing = FastOutSlowInEasing))
         }
     }
 
-    val breathing = rememberInfiniteTransition()
-    val breath by breathing.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(mood.breath, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-    )
+    val breath = if (onScreen) breathe(mood.breath) else 0.5f
     val lid by animateFloatAsState(mood.lid, tween(500, easing = FastOutSlowInEasing))
     // The mouth: follows the letters while it talks, gasps when pressed, grins when excited.
     val mouthTarget = when {
@@ -495,4 +497,10 @@ private class Speech(val text: String, val id: Int)
 
 private val calmLines = listOf("Again!", "That tickles.", "More, please.", "You're good at this.")
 
-
+/** The slow in-and-out of its breath, one period long each way. */
+@Composable
+private fun breathe(period: Int): Float {
+    val breathing = rememberInfiniteTransition()
+    val breath by breathing.animateFloat(0f, 1f, infiniteRepeatable(tween(period, easing = FastOutSlowInEasing), RepeatMode.Reverse))
+    return breath
+}
